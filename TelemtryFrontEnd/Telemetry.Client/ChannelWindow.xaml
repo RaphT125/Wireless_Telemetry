@@ -1,0 +1,41 @@
+<Window x:Class="Telemetry.Client.ChannelWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Channels" Height="600" Width="600">
+    <Grid Margin="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <TextBox x:Name="SearchBox" Grid.Row="0" Grid.Column="0" Margin="0,0,4,8" TextChanged="SearchBox_TextChanged"/>
+        <TextBlock Text="All channels" FontWeight="SemiBold" Grid.Row="1" Grid.Column="0" Margin="0,0,0,4"/>
+        <TextBlock Text="Added (drag to reorder)" FontWeight="SemiBold" Grid.Row="1" Grid.Column="1" Margin="4,0,0,4"/>
+        <ListBox x:Name="AllList" Grid.Row="2" Grid.Column="0" Margin="0,0,4,0">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <CheckBox IsChecked="{Binding Added, Mode=OneWay}" Click="Channel_Click">
+                        <TextBlock Text="{Binding Label}"/>
+                    </CheckBox>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <ListBox x:Name="AddedList" Grid.Row="2" Grid.Column="1" Margin="4,0,0,0" AllowDrop="True"
+                 PreviewMouseLeftButtonDown="AddedList_MouseDown" PreviewMouseMove="AddedList_MouseMove" Drop="AddedList_Drop">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <DockPanel>
+                        <TextBlock Text="&#x2261;" Margin="0,0,8,0" Foreground="Gray" Cursor="SizeAll" DockPanel.Dock="Left"/>
+                        <CheckBox IsChecked="{Binding Added, Mode=OneWay}" Click="Channel_Click">
+                            <TextBlock Text="{Binding Label}"/>
+                        </CheckBox>
+                    </DockPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </Grid>
+</Window>

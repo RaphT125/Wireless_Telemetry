@@ -19,6 +19,7 @@
 #include "Utils/serv_config.h"
 #include "Network/Header/WireguardTableReader.h"
 #include <thread>
+#include <string>
 #include "Utils/serv_config.h"
 
 
@@ -26,7 +27,7 @@ class TelemetryService {
 public:
     ~TelemetryService();
 
-    void initialization(std::uint16_t port = WIREGUARDPORT);
+    void initialization(std::uint16_t port = WIREGUARDPORT, const std::string& password = {});
     void shutdown();
 
     bool running() const { return started_ && !stopped_; }

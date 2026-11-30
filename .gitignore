@@ -23,3 +23,15 @@ managed_components/
 # Wi-Fi credentials (SSID / password): never commit
 wifi_config.h
 serv_config.h
+
+# .NET (TelemtryFrontEnd)
+bin/
+obj/
+.vs/
+*.user
+out/
+*.pdb
+
+# Large local import data
+TelemtryFrontEnd/Database/MichiganImport/
+TelemtryFrontEnd/Database/UbcAutoxImport/

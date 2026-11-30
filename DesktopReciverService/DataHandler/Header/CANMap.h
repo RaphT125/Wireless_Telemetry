@@ -67,7 +67,7 @@ class CANMap {
                 {0x7, {"BODY", 8, true, {
                     {"STEERING",0, 2, true, "deg", 1, 0},
                     {"GEAR",2, 2, true, "", 1, 0},
-                    {"THROTTLE",4, 2, true, "mm", 0.01, 0},
+                    {"THROTTLE",4, 2, true, "%", 0.01, 0},
                     {"FLATSHIFT",6, 2, true, "", 1, 0}
                 }}},
                 {0x360, {"ECU_ENGINE", 8, false, {

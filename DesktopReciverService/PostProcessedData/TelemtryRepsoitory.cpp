@@ -27,11 +27,15 @@ std::string toTimestamp(std::uint64_t ms) {
 }
 }
 
-TelemtryRepsoitory::TelemtryRepsoitory() {
+TelemtryRepsoitory::TelemtryRepsoitory(const std::string& initialPassword) {
     for (int attempt = 1; attempt <= 3; attempt++) {
-        std::cout << "Please enter password for postgresDB: ";
         std::string password;
-        std::getline(std::cin, password);
+        if (attempt == 1 && !initialPassword.empty()) {
+            password = initialPassword;
+        } else {
+            std::cout << "Please enter password for postgresDB: ";
+            std::getline(std::cin, password);
+        }
         try {
             {
                 pqxx::connection admin{"host=127.0.0.1 port=5432 dbname=postgres user=postgres password=" + password};
@@ -102,6 +106,7 @@ void TelemtryRepsoitory::writeBatch(const std::vector<PacketHandler::datapoint>&
                             std::string{pData.name}, pqxx::to_string(pData.value), std::string{pData.unit});
     }
     stream.complete();
+    tx.exec("SELECT pg_notify('car_data_new', " + tx.quote(points.front().device) + ")");
     tx.commit();
 }
 

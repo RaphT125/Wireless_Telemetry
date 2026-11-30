@@ -1,0 +1,60 @@
+<Window x:Class="Telemetry.Client.GenerateTrackWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ScottPlot="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
+        Title="Generate track" Height="640" Width="1040" WindowStartupLocation="CenterOwner">
+    <Grid Margin="10">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="300"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <DockPanel Grid.Column="0" Margin="0,0,10,0">
+            <TextBlock Text="Laps to use" FontWeight="SemiBold" DockPanel.Dock="Top" Margin="0,0,0,4"/>
+
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Width (m)" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBox x:Name="WidthBox" Grid.Column="1" Text="4"/>
+                </Grid>
+                <Button x:Name="RegenerateButton" Content="Regenerate" Click="Regenerate_Click" Margin="0,0,0,14"/>
+
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Venue" VerticalAlignment="Center" Margin="0,0,8,6"/>
+                    <TextBox x:Name="VenueBox" Grid.Column="1" Margin="0,0,0,6"/>
+                    <TextBlock Text="Track name" Grid.Row="1" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBox x:Name="NameBox" Grid.Row="1" Grid.Column="1"/>
+                </Grid>
+                <CheckBox x:Name="UseForSession" Content="Use this track for this session" IsChecked="True" Margin="0,0,0,8"/>
+                <TextBlock x:Name="StatusText" Foreground="Gray" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                <Button x:Name="SaveButton" Content="Save track" IsEnabled="False" Click="Save_Click"/>
+            </StackPanel>
+
+            <ListBox x:Name="LapList">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <CheckBox IsChecked="{Binding Selected}">
+                            <TextBlock Text="{Binding Label}"/>
+                        </CheckBox>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+
+        <Border Grid.Column="1" BorderBrush="#80808080" BorderThickness="1" CornerRadius="8" Padding="3">
+            <ScottPlot:WpfPlot x:Name="Preview"/>
+        </Border>
+    </Grid>
+</Window>

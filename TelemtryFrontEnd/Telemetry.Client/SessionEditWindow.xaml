@@ -1,0 +1,45 @@
+<Window x:Class="Telemetry.Client.SessionEditWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Edit session" Height="370" Width="440" WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
+    <StackPanel Margin="16" VerticalAlignment="Center">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <TextBlock Text="Name" VerticalAlignment="Center" Margin="0,0,12,8"/>
+            <TextBox x:Name="NameBox" Grid.Column="1" Margin="0,0,0,8"/>
+
+            <TextBlock Text="Driver" Grid.Row="1" VerticalAlignment="Center" Margin="0,0,12,8"/>
+            <TextBox x:Name="DriverBox" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8"/>
+
+            <TextBlock Text="Track" Grid.Row="2" VerticalAlignment="Center" Margin="0,0,12,8"/>
+            <ComboBox x:Name="TrackBox" Grid.Row="2" Grid.Column="1" DisplayMemberPath="Label" Margin="0,0,0,8"/>
+
+            <TextBlock Text="Start" Grid.Row="3" Foreground="Gray" Margin="0,4,12,4"/>
+            <TextBlock x:Name="StartText" Grid.Row="3" Grid.Column="1" Foreground="Gray" Margin="0,4,0,4"/>
+
+            <TextBlock Text="Duration" Grid.Row="4" Foreground="Gray" Margin="0,0,12,4"/>
+            <TextBlock x:Name="DurationText" Grid.Row="4" Grid.Column="1" Foreground="Gray" Margin="0,0,0,4"/>
+
+            <TextBlock Text="Device" Grid.Row="5" Foreground="Gray" Margin="0,0,12,4"/>
+            <TextBlock x:Name="DeviceText" Grid.Row="5" Grid.Column="1" Foreground="Gray" Margin="0,0,0,4"/>
+        </Grid>
+
+        <TextBlock x:Name="StatusText" Foreground="IndianRed" TextWrapping="Wrap" Margin="0,8"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Cancel" Width="80" Margin="0,0,8,0" IsCancel="True"/>
+            <Button x:Name="SaveButton" Content="Save" Width="80" IsDefault="True" Click="Save_Click"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

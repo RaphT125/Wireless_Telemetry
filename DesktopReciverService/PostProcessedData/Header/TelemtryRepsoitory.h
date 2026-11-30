@@ -16,7 +16,7 @@
 
 class TelemtryRepsoitory {
 public:
-    explicit TelemtryRepsoitory();
+    explicit TelemtryRepsoitory(const std::string& initialPassword = {});
     void initializeSchema();
     void saveDatapoint(const std::vector<PacketHandler::datapoint>& points);
     void updateLinkStatus(std::uint32_t ip, const PacketHandler::linkState& link);

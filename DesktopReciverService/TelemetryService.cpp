@@ -18,7 +18,7 @@ TelemetryService::~TelemetryService() {
     shutdown();
 }
 
-void TelemetryService::initialization(std::uint16_t port) {
+void TelemetryService::initialization(std::uint16_t port, const std::string& password) {
     instance = this;
     SetConsoleCtrlHandler(onclose, TRUE);
 
@@ -29,7 +29,7 @@ void TelemetryService::initialization(std::uint16_t port) {
     std::printf("Desktop public key (give this to the laptop and ESP32): %s\n",
                 tunnel.publicKeyBase64().c_str());
 
-    telemtryRepsoitory = std::make_unique<TelemtryRepsoitory>();
+    telemtryRepsoitory = std::make_unique<TelemtryRepsoitory>(password);
     telemtryRepsoitory->initializeSchema();
     packetHandler.setRepository(telemtryRepsoitory.get());
 

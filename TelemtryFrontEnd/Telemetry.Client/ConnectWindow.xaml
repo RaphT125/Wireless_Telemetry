@@ -1,0 +1,32 @@
+<Window x:Class="Telemetry.Client.ConnectWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Telemetry" Height="300" Width="560" WindowStartupLocation="CenterScreen" ResizeMode="NoResize">
+    <Border Margin="16" Padding="16" CornerRadius="8" BorderBrush="#80808080" BorderThickness="1">
+        <DockPanel>
+            <TextBlock Text="Connect to server" DockPanel.Dock="Top" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,10"/>
+
+            <Grid DockPanel.Dock="Top">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="100"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <TextBlock Text="DNS or IP" Foreground="Gray" Margin="0,0,0,4"/>
+                <TextBlock Text="Port" Grid.Column="1" Foreground="Gray" Margin="8,0,0,4"/>
+                <TextBox x:Name="HostBox" Grid.Row="1" Text="localhost"/>
+                <TextBox x:Name="PortBox" Grid.Row="1" Grid.Column="1" Margin="8,0,0,0" Text="5165"/>
+            </Grid>
+
+            <Grid DockPanel.Dock="Bottom">
+                <Button x:Name="StartButton" Content="Start server" Width="130" HorizontalAlignment="Left" Click="Start_Click"/>
+                <Button x:Name="ConnectButton" Content="Connect" Width="110" HorizontalAlignment="Right" IsDefault="True" Click="Connect_Click"/>
+            </Grid>
+
+            <TextBlock x:Name="StatusText" Foreground="Gray" TextWrapping="Wrap" Margin="0,12" VerticalAlignment="Center"/>
+        </DockPanel>
+    </Border>
+</Window>
