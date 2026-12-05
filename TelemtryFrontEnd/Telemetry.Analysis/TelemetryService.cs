@@ -672,7 +672,9 @@ public class TelemetryService(NpgsqlDataSource db) : ITelemetryService
             return null;
         }
         var trackd = CenterRunning(track);
-        var turn = TurnRate(track, trackd);
+        var turn = TurnRate(track, trackd) ?? new double[track.Count];
+        var closed = IsClosed(track);
+        int Wrap(int i) => WrapIndex(i, track.Count, closed);
         var shiftedTrack = new List<(double x, double y)>();
         double[] shift = new double[track.Count];
         for (int i = 0; i < track.Count; i++)
@@ -685,18 +687,23 @@ public class TelemetryService(NpgsqlDataSource db) : ITelemetryService
             var smoothed = new double[track.Count];
             for (int i = 0; i < track.Count; i++)
             {
-                int a = Math.Max(0, i - 7);
-                int b = Math.Min(track.Count - 1, i + 7);
                 double sum = 0;
-                for (int j = a; j <= b; j++) sum += shift[j];
-                smoothed[i] = sum / (b - a + 1);
+                int count = 0;
+                for (int j = i - 7; j <= i + 7; j++)
+                {
+                    if (!closed && (j < 0 || j >= track.Count))
+                        continue;
+                    sum += shift[Wrap(j)];
+                    count++;
+                }
+                smoothed[i] = sum / count;
             }
             shift = smoothed;
         }
         for (int i = 0; i < track.Count; i++)
         {
-            var p = track[Math.Max(0, i - 1)];
-            var q = track[Math.Min(track.Count - 1, i + 1)];
+            var p = track[Wrap(i - 1)];
+            var q = track[Wrap(i + 1)];
             var dx = q.x - p.x;
             var dy = q.y - p.y;
             var len = Math.Sqrt(dx * dx + dy * dy);
@@ -705,7 +712,22 @@ public class TelemetryService(NpgsqlDataSource db) : ITelemetryService
             var ny = dx / len;
             shiftedTrack.Add((track[i].x + nx * shift[i], track[i].y + ny * shift[i]));
         }
+        if (closed)
+        {
+            shiftedTrack[^1] = shiftedTrack[0];
+        }
         return shiftedTrack;
+    }
+
+    private static bool IsClosed(List<(double x, double y)> track) =>
+        track.Count > 2 && Math.Sqrt(Math.Pow(track[0].x - track[^1].x, 2) + Math.Pow(track[0].y - track[^1].y, 2)) < 0.5;
+
+    private static int WrapIndex(int i, int count, bool closed)
+    {
+        if (!closed)
+            return Math.Clamp(i, 0, count - 1);
+        int m = count - 1;
+        return ((i % m) + m) % m;
     }
 
     private double[]? TurnRate(List<(double x, double y)> track, double[]? trackd)
@@ -714,17 +736,33 @@ public class TelemetryService(NpgsqlDataSource db) : ITelemetryService
         {
             return null;
         }
+        trackd ??= CenterRunning(track);
+        var closed = IsClosed(track);
+        int m = track.Count - 1;
         var turn = new double[track.Count];
         for (int k = 0; k < track.Count; k++)
         {
-            int a = Math.Max(0, k - 5);
-            int b = Math.Min(track.Count - 1, k + 5);
-            int a2 = Math.Min(a + 1, track.Count - 1);
-            int b2 = Math.Max(b - 1, 0);
+            int a, b, a2, b2;
+            double ds;
+            if (closed)
+            {
+                a = WrapIndex(k - 5, track.Count, true);
+                b = WrapIndex(k + 5, track.Count, true);
+                a2 = WrapIndex(k - 4, track.Count, true);
+                b2 = WrapIndex(k + 4, track.Count, true);
+                ds = b >= a ? trackd[b] - trackd[a] : trackd[m] - trackd[a] + trackd[b];
+            }
+            else
+            {
+                a = Math.Max(0, k - 5);
+                b = Math.Min(track.Count - 1, k + 5);
+                a2 = Math.Min(a + 1, track.Count - 1);
+                b2 = Math.Max(b - 1, 0);
+                ds = trackd[b] - trackd[a];
+            }
             var h1 = Math.Atan2(track[a2].y - track[a].y, track[a2].x - track[a].x);
             var h2 = Math.Atan2(track[b].y - track[b2].y, track[b].x - track[b2].x);
             var dh = Math.Atan2(Math.Sin(h2 - h1), Math.Cos(h2 - h1));
-            var ds = trackd[b] - trackd[a];
             turn[k] = ds > 0 ? dh / ds : 0;
         }
         return turn;

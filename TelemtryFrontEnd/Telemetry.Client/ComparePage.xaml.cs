@@ -396,7 +396,9 @@ public partial class ComparePage : UserControl
         if (Playing && selectedCorner is null && referenceIndex < markers.Count && markers[referenceIndex].IsVisible)
         {
             var at = markers[referenceIndex].Location;
-            MapPlot.Plot.Axes.SetLimits(at.X - 50, at.X + 50, at.Y - 50, at.Y + 50);
+            var view = MapPlot.Plot.Axes.GetLimits();
+            var half = Math.Min(25, Math.Min(view.HorizontalSpan, view.VerticalSpan) / 2);
+            MapPlot.Plot.Axes.SetLimits(at.X - half, at.X + half, at.Y - half, at.Y + half);
         }
         MapPlot.Refresh();
         if (MapTabs.SelectedIndex == 1)
