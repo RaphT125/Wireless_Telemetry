@@ -68,6 +68,8 @@ public partial class MainWindow : Window
             }
         };
         playTimer.Tick += PlayTick;
+        ComparePageView.PlayingChanged += on => PlayButton.Content = on ? "Pause" : "Play";
+        ComparePageView.PlayTimeChanged += t => PlayTime.Text = $"{t:0.00} s";
         healthTimer.Tick += async (_, _) => await CheckHealth();
         Graphs.ExportRequested += OpenExport;
         Loaded += async (_, _) => await LoadSessions();
@@ -194,6 +196,8 @@ public partial class MainWindow : Window
     {
         if (page != LivePageView)
             _ = LivePageView.Stop();
+        if (page != ComparePageView)
+            ComparePageView.StopPlay();
 
         ComparePageView.Visibility = page == ComparePageView ? Visibility.Visible : Visibility.Collapsed;
         LivePageView.Visibility = page == LivePageView ? Visibility.Visible : Visibility.Collapsed;
@@ -586,6 +590,15 @@ public partial class MainWindow : Window
 
     private void Play_Click(object sender, RoutedEventArgs e)
     {
+        if (ComparePageView.Visibility == Visibility.Visible)
+        {
+            if (ComparePageView.Playing)
+                ComparePageView.StopPlay();
+            else
+                ComparePageView.StartPlay();
+            return;
+        }
+
         if (playing)
         {
             StopPlay();

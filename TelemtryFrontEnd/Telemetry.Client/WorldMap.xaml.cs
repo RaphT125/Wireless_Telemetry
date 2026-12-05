@@ -91,6 +91,14 @@ public partial class WorldMap : UserControl
         MapView.Refresh();
     }
 
+    public void ZoomTo(double latMin, double lonMin, double latMax, double lonMax)
+    {
+        var (x1, y1) = SphericalMercator.FromLonLat(lonMin, latMin);
+        var (x2, y2) = SphericalMercator.FromLonLat(lonMax, latMax);
+        MapView.Map.Navigator.ZoomToBox(new MRect(Math.Min(x1, x2), Math.Min(y1, y2), Math.Max(x1, x2), Math.Max(y1, y2)));
+        MapView.Refresh();
+    }
+
     public void ShowPosition(double lat, double lon, bool follow = true)
     {
         var (x, y) = SphericalMercator.FromLonLat(lon, lat);

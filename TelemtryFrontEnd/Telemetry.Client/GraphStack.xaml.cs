@@ -13,6 +13,7 @@ public partial class GraphStack : UserControl
     private readonly List<VerticalLine> cursors = [];
     private readonly List<VerticalLine> startLines = [];
     private readonly List<HorizontalSpan> spans = [];
+    private readonly List<ValueDot> dots = [];
     private bool syncing;
     private double lastLeft = double.NaN;
     private double lastRight = double.NaN;
@@ -64,11 +65,14 @@ public partial class GraphStack : UserControl
         cursors.Clear();
         startLines.Clear();
         spans.Clear();
+        dots.Clear();
 
         foreach (var s in data.Signals)
         {
             var wp = new WpfPlot();
-            wp.Plot.Add.SignalXY(s.TimesMs.Select(t => t / 1000).ToArray(), s.Values);
+            var seconds = s.TimesMs.Select(t => t / 1000).ToArray();
+            var signal = wp.Plot.Add.SignalXY(seconds, s.Values);
+            dots.Add(new ValueDot(wp.Plot, seconds, s.Values, signal.Color));
             wp.Plot.Axes.Left.Label.Text = $"{s.Signal} ({s.Unit})";
 
             Theme.Apply(wp.Plot);
@@ -138,6 +142,8 @@ public partial class GraphStack : UserControl
 
     public void SetCursor(double x)
     {
+        foreach (var d in dots)
+            d.ShowAt(x);
         foreach (var (p, c) in plots.Zip(cursors))
         {
             c.X = x;
@@ -281,6 +287,8 @@ public partial class GraphStack : UserControl
 
         var x = ToSeconds(source, e.GetPosition(source));
 
+        foreach (var d in dots)
+            d.ShowAt(x);
         foreach (var (p, c) in plots.Zip(cursors))
         {
             c.X = x;

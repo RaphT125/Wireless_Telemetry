@@ -234,8 +234,10 @@ public partial class LivePage : UserControl
             if (buffers.TryGetValue(signal, out var b) && b.Times.Count > 1)
             {
                 var xs = b.Times.Select(t => (t - displayMs) / 1000).ToArray();
-                var line = wp.Plot.Add.SignalXY(xs, b.Values.ToArray());
+                var ys = b.Values.ToArray();
+                var line = wp.Plot.Add.SignalXY(xs, ys);
                 line.LineWidth = 1.5f;
+                new ValueDot(wp.Plot, xs, ys, line.Color).ShowAt(0);
                 wp.Plot.YLabel($"{signal} ({b.Unit})");
                 wp.Plot.Axes.AutoScale();
             }

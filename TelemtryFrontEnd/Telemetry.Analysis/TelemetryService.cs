@@ -657,8 +657,7 @@ public class TelemetryService(NpgsqlDataSource db) : ITelemetryService
         }
 
         var smooth = SmoothClosed(center, 3);
-        var running = CenterRunning(smooth);
-        var cornerOffsetedSmooth = cornerOffset(smooth, running, widthM, carWidthM);
+        var cornerOffsetedSmooth = cornerOffset(smooth, widthM, carWidthM);
         var (left, right) = Edges(cornerOffsetedSmooth, widthM / 2);
 
         return new CreateTrackRequest("", "",
@@ -667,24 +666,13 @@ public class TelemetryService(NpgsqlDataSource db) : ITelemetryService
             [],
             ToTrackPoints(cornerOffsetedSmooth, origin, "center"));
     }
-    private List<(double x, double y)>? cornerOffset(List<(double x, double y)> track, double[]? trackd, double width, double carWidth) {
+    private List<(double x, double y)>? cornerOffset(List<(double x, double y)> track, double width, double carWidth) {
         if(track == null || track.Count == 0)
         {
             return null;
         }
-        var turn = new double[track.Count];
-        for (int k = 0; k < track.Count; k++)
-        {
-            int a = Math.Max(0, k - 5);
-            int b = Math.Min(track.Count - 1, k + 5);
-            int a2 = Math.Min(a + 1, track.Count - 1);
-            int b2 = Math.Max(b - 1, 0);
-            var h1 = Math.Atan2(track[a2].y - track[a].y, track[a2].x - track[a].x);
-            var h2 = Math.Atan2(track[b].y - track[b2].y, track[b].x - track[b2].x);
-            var dh = Math.Atan2(Math.Sin(h2 - h1), Math.Cos(h2 - h1));
-            var ds = trackd[b] - trackd[a];
-            turn[k] = ds > 0 ? dh / ds : 0;
-        }
+        var trackd = CenterRunning(track);
+        var turn = TurnRate(track, trackd);
         var shiftedTrack = new List<(double x, double y)>();
         double[] shift = new double[track.Count];
         for (int i = 0; i < track.Count; i++)
@@ -719,6 +707,207 @@ public class TelemetryService(NpgsqlDataSource db) : ITelemetryService
         }
         return shiftedTrack;
     }
+
+    private double[]? TurnRate(List<(double x, double y)> track, double[]? trackd)
+    {
+        if (track == null || track.Count == 0)
+        {
+            return null;
+        }
+        var turn = new double[track.Count];
+        for (int k = 0; k < track.Count; k++)
+        {
+            int a = Math.Max(0, k - 5);
+            int b = Math.Min(track.Count - 1, k + 5);
+            int a2 = Math.Min(a + 1, track.Count - 1);
+            int b2 = Math.Max(b - 1, 0);
+            var h1 = Math.Atan2(track[a2].y - track[a].y, track[a2].x - track[a].x);
+            var h2 = Math.Atan2(track[b].y - track[b2].y, track[b].x - track[b2].x);
+            var dh = Math.Atan2(Math.Sin(h2 - h1), Math.Cos(h2 - h1));
+            var ds = trackd[b] - trackd[a];
+            turn[k] = ds > 0 ? dh / ds : 0;
+        }
+        return turn;
+    }
+    public async Task<TrackCornersDto?> DetectCorners(Guid trackId)
+    {
+        var track = await GetTrack(trackId);
+        if (track is null)
+        {
+            return null;
+        }
+        if (track.centerLine.Length < 20)
+        {
+            return new TrackCornersDto(trackId, 0, []);
+        }
+
+        var origin = new GpsFix(default, track.centerLine[0].Lat, track.centerLine[0].Lon);
+        var line = XYconvert(track.centerLine.Select(p => new GpsFix(default, p.Lat, p.Lon)).ToList(), origin);
+        var running = CenterRunning(line);
+        var turn = TurnRate(line, running) ?? [];
+        if(turn.Length < 2)
+        {
+            return null;
+        }
+        var turns = new List<RawTurn>();
+
+        const double threshold = 1.0 / 40;
+        for (int i = 0; i < turn.Length; i++)
+        {
+            if (Math.Abs(turn[i]) <= threshold)
+            {
+                continue;
+            }
+
+            int direction = Math.Sign(turn[i]);
+            int apex = i;
+            double angle = 0;
+            int k = i;
+            while (k < turn.Length && Math.Abs(turn[k]) > threshold && Math.Sign(turn[k]) == direction)
+            {
+                if (Math.Abs(turn[k]) > Math.Abs(turn[apex]))
+                {
+                    apex = k;
+                }
+                if (k > 0)
+                {
+                    angle += Math.Abs(turn[k]) * (running[k] - running[k - 1]);
+                }
+                k++;
+            }
+
+            turns.Add(new RawTurn(i, k - 1, apex, direction, angle));
+            i = k - 1;
+        }
+        var merged = new List<RawTurn>();
+        if (turns.Count > 0)
+        {
+            merged.Add(turns[0]);
+        }
+        for (int i = 1; i < turns.Count; i++)
+        {
+            var prev = merged[^1];
+            var t = turns[i];
+            if (running[prev.End] > running[t.Start] - 10 && prev.Direction == t.Direction)
+            {
+                var apex = Math.Abs(turn[prev.Apex]) > Math.Abs(turn[t.Apex]) ? prev.Apex : t.Apex;
+                merged[^1] = new RawTurn(prev.Start, t.End, apex, prev.Direction, prev.AngleRad + t.AngleRad);
+            }
+            else
+            {
+                merged.Add(t);
+            }
+        }
+
+        var grouped = SlalomDetection(merged, running);
+        var finalCornerList = new List<Section>();
+        foreach( var corner in grouped)
+        {
+            if(corner.AngleRad >= 15 * Math.PI / 180 || corner.Gates > 1)
+            {
+                finalCornerList.Add(corner);
+            }
+        }
+
+        const double zoneCap = 40;
+        var length = running[^1];
+        var entry = new double[finalCornerList.Count];
+        var exit = new double[finalCornerList.Count];
+
+        for (int i = 0; i < finalCornerList.Count; i++)
+        {
+            var start = running[finalCornerList[i].Start];
+            var end = running[finalCornerList[i].End];
+
+            var back = zoneCap;
+            if (i > 0)
+            {
+                var prevEnd = running[finalCornerList[i - 1].End];
+                back = Math.Min(zoneCap, (start - prevEnd) / 2);
+            }
+            entry[i] = Math.Max(0, start - back);
+
+            var forward = zoneCap;
+            if (i < finalCornerList.Count - 1)
+            {
+                var nextStart = running[finalCornerList[i + 1].Start];
+                forward = Math.Min(zoneCap, (nextStart - end) / 2);
+            }
+            exit[i] = Math.Min(length, end + forward);
+        }
+        var corners = new CornerDto[finalCornerList.Count];
+        for (int i = 0; i < finalCornerList.Count; i++)
+        {
+            var s = finalCornerList[i];
+            var labelIndex = s.Apex ?? (s.Start + s.End) / 2;
+            var label = LatLonConvert([line[labelIndex]], origin)[0];
+
+            corners[i] = new CornerDto(
+                i + 1,
+                s.Gates,
+                s.Direction,
+                entry[i],
+                running[s.Start],
+                s.Apex is int a ? running[a] : null,
+                running[s.End],
+                exit[i],
+                s.AngleRad * 180 / Math.PI,
+                s.Apex is int r ? 1 / Math.Abs(turn[r]) : null,
+                label.lat,
+                label.lon);
+        }
+
+        return new TrackCornersDto(trackId, running[^1], corners);
+    }
+
+    private const int SlalomMinGates = 3;
+    private const double SlalomMinSpacingM = 6;
+    private const double SlalomMaxSpacingM = 17;
+    private const double SlalomMaxGateAngleRad = 40 * Math.PI / 180;
+
+    private static List<Section> SlalomDetection(List<RawTurn> corners, double[] running)
+    {
+        var sections = new List<Section>();
+        int i = 0;
+        while (i < corners.Count)
+        {
+            int j = i;
+            while (j + 1 < corners.Count && IsSlalomPair(corners[j], corners[j + 1], running))
+            {
+                j++;
+            }
+
+            int gates = j - i + 1;
+            if (gates >= SlalomMinGates)
+            {
+                double angle = 0;
+                for (int g = i; g <= j; g++)
+                {
+                    angle += corners[g].AngleRad;
+                }
+                sections.Add(new Section(corners[i].Start, corners[j].End, null, 0, angle, gates));
+                i = j + 1;
+            }
+            else
+            {
+                var c = corners[i];
+                sections.Add(new Section(c.Start, c.End, c.Apex, c.Direction, c.AngleRad, 1));
+                i++;
+            }
+        }
+        return sections;
+    }
+
+    private static bool IsSlalomPair(RawTurn a, RawTurn b, double[] running)
+    {
+        var spacing = running[b.Apex] - running[a.Apex];
+        return b.Direction == -a.Direction
+            && spacing >= SlalomMinSpacingM
+            && spacing <= SlalomMaxSpacingM
+            && a.AngleRad < SlalomMaxGateAngleRad
+            && b.AngleRad < SlalomMaxGateAngleRad;
+    }
+
     public async Task<List<LapOffsetDto>?> TrackOffsets(Guid sessionID)
     {
         var session = await GetSession(sessionID);
@@ -1381,5 +1570,9 @@ public class TelemetryService(NpgsqlDataSource db) : ITelemetryService
         LatLonConvert(points, origin).Select(p => new TrackPoint(p.lat, p.lon, type)).ToArray();
 
     private record struct GpsFix(DateTime Time, double Lat, double Lon);
+
+    private record struct RawTurn(int Start, int End, int Apex, int Direction, double AngleRad);
+
+    private record struct Section(int Start, int End, int? Apex, int Direction, double AngleRad, int Gates);
 
 }

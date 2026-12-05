@@ -41,3 +41,7 @@ public record CompareResult(Guid TrackId, double[] DistanceM, CompareLap[] Laps)
 public record LiveBatch(string Device, SignalSeries[] Signals);
 
 public record UnassignedRun(string Device, DateTime TimeStart, DateTime TimeEnd, double MovedM);
+
+public record CornerDto(int Number, int Gates, int Direction, double EntryM, double StartM, double? ApexM, double EndM, double ExitM, double AngleDeg, double? MinRadiusM, double LabelLat, double LabelLon);
+
+public record TrackCornersDto(Guid TrackId, double LengthM, CornerDto[] Corners);

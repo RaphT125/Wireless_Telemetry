@@ -156,6 +156,9 @@ namespace Telemetry.Client
         public Task<TrackDto?> GetTrack(Guid id) =>
             GetOrNull<TrackDto>($"tracks/{id}");
 
+        public Task<TrackCornersDto?> Corners(Guid trackId) =>
+            GetOrNull<TrackCornersDto>($"tracks/{trackId}/corners");
+
         public async Task<bool> UpdateTrack(Guid id, CreateTrackRequest req) =>
             (await http.PutAsJsonAsync($"tracks/{id}", req)).IsSuccessStatusCode;
 

@@ -38,6 +38,9 @@ app.MapPost("/tracks", async (CreateTrackRequest req, ITelemetryService svc) =>
 app.MapGet("/tracks/{id:guid}", async (Guid id, ITelemetryService svc) =>
     await svc.GetTrack(id) is { } t ? Results.Ok(t) : Results.NotFound());
 
+app.MapGet("/tracks/{id:guid}/corners", async (Guid id, ITelemetryService svc) =>
+    await svc.DetectCorners(id) is { } corners ? Results.Ok(corners) : Results.NotFound());
+
 app.MapDelete("/tracks/{id:guid}", async (Guid id, ITelemetryService svc) =>
     await svc.DeleteTrack(id) ? Results.NoContent() : Results.NotFound());
 

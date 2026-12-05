@@ -22,6 +22,7 @@ public interface ITelemetryService
     Task<bool> UpdateTrack(Guid id, CreateTrackRequest req);
     Task<CreateTrackRequest?> GenerateTrack(Guid sessionId, double widthM, double carWidthM, int[]? laps);
     Task<List<LapOffsetDto>> TrackOffsets(Guid sessionID);
+    Task<TrackCornersDto?> DetectCorners(Guid trackId);
     Task<LiveStatusDto> LiveStatus();
     Task<SignalSeries[]> LiveRecent(string device, int seconds);
     Task<int> DetectSessions();
