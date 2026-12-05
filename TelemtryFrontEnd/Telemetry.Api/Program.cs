@@ -77,7 +77,7 @@ app.MapGet("/live/recent", async (string device, int? seconds, ITelemetryService
 app.MapGet("/live/status", async (ITelemetryService svc) =>
     Results.Ok(await svc.LiveStatus()));
 
-app.MapGet("/sessions/{id:guid}/generate-track", async (Guid id, double? width, string? laps, ITelemetryService svc) =>
+app.MapGet("/sessions/{id:guid}/generate-track", async (Guid id, double? width, double? carWidth, string? laps, ITelemetryService svc) =>
 {
     int[]? lapNumbers = null;
     if (!string.IsNullOrWhiteSpace(laps))
@@ -92,7 +92,14 @@ app.MapGet("/sessions/{id:guid}/generate-track", async (Guid id, double? width, 
         }
     }
 
-    var track = await svc.GenerateTrack(id, width ?? 4, lapNumbers);
+    var trackWidth = width ?? 4;
+    var car = carWidth ?? 1.4;
+    if (trackWidth <= 0 || car <= 0 || car >= trackWidth)
+    {
+        return Results.BadRequest("width and carWidth must be positive, and carWidth must be smaller than width");
+    }
+
+    var track = await svc.GenerateTrack(id, trackWidth, car, lapNumbers);
     return track is null
         ? Results.BadRequest("Couldn't build a track. The session needs at least 2 laps with GPS.")
         : Results.Ok(track);

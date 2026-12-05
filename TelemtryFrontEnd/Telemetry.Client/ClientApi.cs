@@ -110,9 +110,13 @@ namespace Telemetry.Client
             }
         }
 
-        public Task<CreateTrackRequest?> GenerateTrack(Guid id, double width, int[]? laps = null)
+        public Task<CreateTrackRequest?> GenerateTrack(Guid id, double width, double carWidth, int[]? laps = null)
         {
-            var query = new List<string> { $"width={width.ToString(CultureInfo.InvariantCulture)}" };
+            var query = new List<string>
+            {
+                $"width={width.ToString(CultureInfo.InvariantCulture)}",
+                $"carWidth={carWidth.ToString(CultureInfo.InvariantCulture)}"
+            };
             if (laps is { Length: > 0 }) query.Add($"laps={string.Join(',', laps)}");
             return GetOrNull<CreateTrackRequest>($"sessions/{id}/generate-track" + Query(query));
         }

@@ -20,7 +20,7 @@ public interface ITelemetryService
     Task<byte[]?> ExportCsv(Guid id, string[]? channels, DateTime? from, DateTime? to);
     Task<IEnumerable<LapDto>?> ListLaps(Guid id);
     Task<bool> UpdateTrack(Guid id, CreateTrackRequest req);
-    Task<CreateTrackRequest?> GenerateTrack(Guid sessionId, double widthM, int[]? laps);
+    Task<CreateTrackRequest?> GenerateTrack(Guid sessionId, double widthM, double carWidthM, int[]? laps);
     Task<List<LapOffsetDto>> TrackOffsets(Guid sessionID);
     Task<LiveStatusDto> LiveStatus();
     Task<SignalSeries[]> LiveRecent(string device, int seconds);

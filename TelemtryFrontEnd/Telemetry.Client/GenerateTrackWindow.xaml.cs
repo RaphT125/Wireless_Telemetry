@@ -65,6 +65,12 @@ public partial class GenerateTrackWindow : Window
             return;
         }
 
+        if (!double.TryParse(CarWidthBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var carWidth) || carWidth <= 0 || carWidth >= width)
+        {
+            StatusText.Text = "Car width must be a positive number of metres, smaller than the track width.";
+            return;
+        }
+
         var chosen = laps.Where(l => l.Selected).Select(l => l.Number).ToArray();
         if (chosen.Length < 2)
         {
@@ -76,7 +82,7 @@ public partial class GenerateTrackWindow : Window
         RegenerateButton.IsEnabled = false;
         SaveButton.IsEnabled = false;
 
-        preview = await api.GenerateTrack(session.SessionID, width, chosen.Length == laps.Count ? null : chosen);
+        preview = await api.GenerateTrack(session.SessionID, width, carWidth, chosen.Length == laps.Count ? null : chosen);
 
         RegenerateButton.IsEnabled = true;
         if (preview is null)

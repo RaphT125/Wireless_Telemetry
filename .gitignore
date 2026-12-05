@@ -35,3 +35,4 @@ out/
 # Large local import data
 TelemtryFrontEnd/Database/MichiganImport/
 TelemtryFrontEnd/Database/UbcAutoxImport/
+TelemtryFrontEnd/Database/MichiganAutoxImport/

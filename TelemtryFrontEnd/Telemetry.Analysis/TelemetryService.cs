@@ -584,7 +584,7 @@ public class TelemetryService(NpgsqlDataSource db) : ITelemetryService
     }
 
 
-    public async Task<CreateTrackRequest?> GenerateTrack(Guid sessionId, double widthM, int[]? laps)
+    public async Task<CreateTrackRequest?> GenerateTrack(Guid sessionId, double widthM, double carWidthM, int[]? laps)
     {
         var session = await GetSession(sessionId);
         if (session is null)
@@ -657,15 +657,68 @@ public class TelemetryService(NpgsqlDataSource db) : ITelemetryService
         }
 
         var smooth = SmoothClosed(center, 3);
-        var (left, right) = Edges(smooth, widthM / 2);
+        var running = CenterRunning(smooth);
+        var cornerOffsetedSmooth = cornerOffset(smooth, running, widthM, carWidthM);
+        var (left, right) = Edges(cornerOffsetedSmooth, widthM / 2);
 
         return new CreateTrackRequest("", "",
             ToTrackPoints(left, origin, "left"),
             ToTrackPoints(right, origin, "right"),
             [],
-            ToTrackPoints(smooth, origin, "center"));
+            ToTrackPoints(cornerOffsetedSmooth, origin, "center"));
     }
+    private List<(double x, double y)>? cornerOffset(List<(double x, double y)> track, double[]? trackd, double width, double carWidth) {
+        if(track == null || track.Count == 0)
+        {
+            return null;
+        }
+        var turn = new double[track.Count];
+        for (int k = 0; k < track.Count; k++)
+        {
+            int a = Math.Max(0, k - 5);
+            int b = Math.Min(track.Count - 1, k + 5);
+            int a2 = Math.Min(a + 1, track.Count - 1);
+            int b2 = Math.Max(b - 1, 0);
+            var h1 = Math.Atan2(track[a2].y - track[a].y, track[a2].x - track[a].x);
+            var h2 = Math.Atan2(track[b].y - track[b2].y, track[b].x - track[b2].x);
+            var dh = Math.Atan2(Math.Sin(h2 - h1), Math.Cos(h2 - h1));
+            var ds = trackd[b] - trackd[a];
+            turn[k] = ds > 0 ? dh / ds : 0;
+        }
+        var shiftedTrack = new List<(double x, double y)>();
+        double[] shift = new double[track.Count];
+        for (int i = 0; i < track.Count; i++)
+        {
+            shift[i] = -Math.Clamp(turn[i] * 15, -1, 1) * (width / 2 - carWidth / 2);
+        }
 
+        for (int pass = 0; pass < 2; pass++)
+        {
+            var smoothed = new double[track.Count];
+            for (int i = 0; i < track.Count; i++)
+            {
+                int a = Math.Max(0, i - 7);
+                int b = Math.Min(track.Count - 1, i + 7);
+                double sum = 0;
+                for (int j = a; j <= b; j++) sum += shift[j];
+                smoothed[i] = sum / (b - a + 1);
+            }
+            shift = smoothed;
+        }
+        for (int i = 0; i < track.Count; i++)
+        {
+            var p = track[Math.Max(0, i - 1)];
+            var q = track[Math.Min(track.Count - 1, i + 1)];
+            var dx = q.x - p.x;
+            var dy = q.y - p.y;
+            var len = Math.Sqrt(dx * dx + dy * dy);
+            if (len == 0) len = 1;
+            var nx = -dy / len;
+            var ny = dx / len;
+            shiftedTrack.Add((track[i].x + nx * shift[i], track[i].y + ny * shift[i]));
+        }
+        return shiftedTrack;
+    }
     public async Task<List<LapOffsetDto>?> TrackOffsets(Guid sessionID)
     {
         var session = await GetSession(sessionID);
